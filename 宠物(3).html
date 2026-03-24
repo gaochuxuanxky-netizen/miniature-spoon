@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upet | 高端宠物一体化平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        [x-cloak] { display: none !important; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #FAFAF9; color: #1C1C1E; }
+        .upet-card { background: white; border-radius: 40px; border: 1px solid rgba(0,0,0,0.02); transition: all 0.5s cubic-bezier(0.19, 1, 0.22, 1); }
+        .upet-card:hover { transform: translateY(-10px); box-shadow: 0 40px 80px -20px rgba(0,0,0,0.06); }
+        .sidebar-active { background: #10B981; color: white; box-shadow: 0 15px 30px -10px rgba(16, 185, 129, 0.4); }
+        .glass-blur { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(25px); border: 1px solid rgba(255, 255, 255, 0.3); }
+        .masonry { column-count: 4; column-gap: 2rem; }
+        @media (max-width: 1280px) { .masonry { column-count: 3; } }
+        @media (max-width: 1024px) { .masonry { column-count: 2; } }
+        .pro-gradient { background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%); }
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #E5E7EB; border-radius: 10px; }
+        .official-event { background: linear-gradient(135deg, #ECFDF5 0%, #F0FDFA 100%); border: 2px solid #10B981; }
+        .official-badge { background: #10B981; color: white; }
+        .volunteer-card { background: linear-gradient(135deg, #FEF3C7 0%, #FFFBEB 100%); border: 1px solid #F59E0B; }
+        .volunteer-badge { background: #F59E0B; color: white; }
+        .service-item { transition: all 0.3s ease; }
+        .service-item:hover { transform: scale(1.02); }
+        .distance-tag { background: #E0F2FE; color: #0284C7; }
+        .pro-recommend { background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%); border: 2px solid #F59E0B; }
+        .modal-overlay { background: rgba(0,0,0,0.6); backdrop-filter: blur(8px); }
+        .address-card { border: 2px solid transparent; }
+        .address-card.active { border-color: #10B981; background: #ECFDF5; }
+        .pro-price { text-decoration: line-through; color: #9CA3AF; font-size: 0.8em; }
+        .pro-discount { color: #10B981; font-weight: 800; }
+        @keyframes pulse-glow { 0%, 100% { box-shadow: 0 0 20px rgba(16, 185, 129, 0.3); } 50% { box-shadow: 0 0 40px rgba(16, 185, 129, 0.6); } }
+        .matching-animation { animation: pulse-glow 1.5s infinite; }
+        .progress-bar { background: linear-gradient(90deg, #10B981 0%, #34D399 100%); }
+        .coupon-card { background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%); }
+        .setting-item { transition: all 0.3s ease; }
+        .setting-item:hover { background: #F0FDFA; }
+    </style>
+</head>
+<body x-data="upetContext()" x-cloak>
+
+    <!-- [1] 注册拦截层 -->
+    <div x-show="!isLoggedIn" class="fixed inset-0 z-[100] flex items-center justify-center bg-[#FAFAF9]">
+        <div class="w-full max-w-xl p-16 bg-white rounded-[60px] shadow-2xl shadow-black/5 border border-gray-100">
+            <h1 class="text-6xl font-black text-emerald-600 italic tracking-tighter mb-4 text-center">UPET.</h1>
+            <p class="text-center text-gray-400 mb-12 font-medium">遇见高品质的爱宠生活乌托邦</p>
+            
+            <div class="space-y-6">
+                <div class="grid grid-cols-2 gap-4">
+                    <input type="text" x-model="reg.nickname" placeholder="昵称" class="w-full px-8 py-5 bg-gray-50 rounded-[28px] outline-none focus:ring-2 focus:ring-emerald-500 transition border-none font-bold">
+                    <input type="text" x-model="reg.city" placeholder="城市定位" class="w-full px-8 py-5 bg-gray-50 rounded-[28px] outline-none focus:ring-2 focus:ring-emerald-500 transition border-none font-bold">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <input type="number" x-model="reg.age" placeholder="您的年龄" class="w-full px-8 py-5 bg-gray-50 rounded-[28px] outline-none border-none font-bold">
+                    <select x-model="reg.gender" class="w-full px-8 py-5 bg-gray-50 rounded-[28px] outline-none border-none font-bold">
+                        <option>男</option><option>女</option>
+                    </select>
+                </div>
+                <input type="tel" x-model="reg.phone" placeholder="电话号码" class="w-full px-8 py-5 bg-gray-50 rounded-[28px] outline-none border-none font-bold">
+                
+                <div class="flex items-center space-x-4 p-4">
+                    <input type="checkbox" x-model="reg.agree" class="w-6 h-6 rounded-xl text-emerald-500 focus:ring-emerald-500 border-gray-200">
+                    <label class="text-xs text-gray-400 font-medium">我已阅读并完全同意 <span class="text-emerald-600 font-bold underline cursor-pointer px-1">Upet 社区公约</span> 与 <span class="text-emerald-600 font-bold underline cursor-pointer px-1">隐私数据保护政策</span></label>
+                </div>
+                
+                <button @click="isLoggedIn = true" :disabled="!reg.agree || !reg.nickname || !reg.phone" 
+                        class="w-full py-7 bg-emerald-600 text-white rounded-[32px] font-black text-2xl shadow-2xl shadow-emerald-600/20 active:scale-95 transition disabled:opacity-20 uppercase tracking-widest">
+                    Enter Upet
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- [2] 主站布局 -->
+    <div x-show="isLoggedIn" class="min-h-screen flex">
+        
+        <!-- 左侧高奢导航 -->
+        <aside class="w-80 bg-white border-r border-gray-100 flex flex-col fixed h-full z-50">
+            <div class="p-14">
+                <h1 class="text-3xl font-black text-emerald-600 italic tracking-tighter">UPET.</h1>
+            </div>
+            <nav class="flex-1 px-8 space-y-3">
+                <template x-for="(nav, idx) in navItems">
+                    <button @click="tab = idx; subTab = 'list'" 
+                            :class="tab === idx ? 'sidebar-active' : 'text-gray-400 hover:bg-gray-50'"
+                            class="w-full flex items-center space-x-5 p-5 rounded-[30px] font-bold transition-all duration-500 group">
+                        <span class="text-2xl group-hover:scale-110 transition" x-text="nav.icon"></span>
+                        <span class="tracking-tight" x-text="nav.name"></span>
+                    </button>
+                </template>
+            </nav>
+            <div class="p-10 border-t border-gray-50">
+                <div @click="tab = 5" class="flex items-center space-x-4 cursor-pointer hover:bg-emerald-50/50 p-4 rounded-[30px] transition group">
+                    <div class="w-14 h-14 bg-emerald-100 rounded-[24px] flex items-center justify-center font-black text-emerald-600 text-xl shadow-inner group-hover:rotate-6 transition" x-text="reg.nickname.substring(0,1)"></div>
+                    <div>
+                        <p class="text-sm font-black" x-text="reg.nickname"></p>
+                        <p class="text-[10px] font-black text-emerald-500 uppercase tracking-widest" x-text="isVolunteer ? 'Volunteer' : 'Standard Member'"></p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 主操作区 -->
+        <main class="flex-1 ml-80 p-16 custom-scroll">
+            
+            <!-- 头部搜索 & 会员控制 -->
+            <header class="flex justify-between items-center mb-16" x-show="tab < 6">
+                <div class="relative w-full max-w-2xl group">
+                    <span class="absolute left-8 top-1/2 -translate-y-1/2 text-2xl opacity-10 group-focus-within:opacity-40 transition">🔍</span>
+                    <input type="text" :placeholder="'在 ' + navItems[tab].name + ' 中寻找灵感...'" 
+                           class="w-full bg-white border-none rounded-[35px] py-7 pl-20 pr-10 shadow-sm focus:ring-4 focus:ring-emerald-500/5 outline-none font-bold text-gray-700">
+                </div>
+                <div class="flex items-center space-x-6">
+                    <div x-show="isPro" class="px-6 py-3 bg-amber-50 text-amber-600 rounded-2xl text-[10px] font-black uppercase tracking-widest animate-pulse">Pro 会员专享 8 折优惠</div>
+                    <button @click="togglePro()" :class="isPro ? 'pro-gradient' : 'bg-black'" class="px-10 py-5 rounded-[28px] text-white text-xs font-black uppercase tracking-widest transition-all hover:scale-105 shadow-xl">
+                        <span x-text="isPro ? '👑 会员已激活' : '升级至 Upet Pro'"></span>
+                    </button>
+                </div>
+            </header>
+
+            <div class="animate-in fade-in slide-in-from-bottom-6 duration-1000">
+
+                <!-- [0] 宠物档案 -->
+                <div x-show="tab === 0">
+                    <div x-show="subTab === 'list'">
+                        <div class="flex justify-between items-end mb-12">
+                            <div>
+                                <h2 class="text-6xl font-black italic mb-4">Pet Files.</h2>
+                                <p class="text-gray-400 font-bold tracking-tight">记录、分析并优化您爱宠的每一天</p>
+                            </div>
+                            <button @click="subTab = 'add'" class="bg-black text-white px-10 py-5 rounded-[28px] font-black hover:bg-emerald-600 transition shadow-2xl shadow-black/10 tracking-widest text-xs uppercase">+ Register New Pet</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-10">
+                            <template x-for="p in pets">
+                                <div @click="currentPet = p; subTab = 'detail'" class="upet-card p-12 cursor-pointer group relative overflow-hidden">
+                                    <div x-show="isPro" class="absolute top-8 right-8 bg-emerald-500 text-white text-[8px] font-black px-3 py-1 rounded-full uppercase italic">Health Syncing</div>
+                                    <div class="flex items-center space-x-10">
+                                        <div class="relative">
+                                            <img :src="p.img" class="w-40 h-40 rounded-[50px] object-cover ring-[12px] ring-gray-50 group-hover:ring-emerald-50 transition-all duration-700">
+                                            <div class="absolute -bottom-2 -right-2 bg-white p-3 rounded-2xl shadow-lg font-black text-xs" x-text="p.gender === '公' ? '♂️' : '♀️'"></div>
+                                        </div>
+                                        <div class="flex-1">
+                                            <div class="flex justify-between items-start mb-6">
+                                                <h3 class="text-4xl font-black tracking-tighter" x-text="p.name"></h3>
+                                                <span class="bg-gray-100 text-gray-400 text-[10px] font-black px-4 py-1 rounded-xl uppercase tracking-widest" x-text="p.breed"></span>
+                                            </div>
+                                            <div class="grid grid-cols-3 gap-6 text-[11px] font-black text-gray-300 uppercase tracking-[0.15em]">
+                                                <div>Age <p class="text-gray-900 mt-1" x-text="p.age + ' YRS'"></p></div>
+                                                <div>Weight <p class="text-gray-900 mt-1" x-text="p.weight + ' KG'"></p></div>
+                                                <div>Status <p class="text-emerald-500 mt-1" x-text="p.isNeutered ? 'NEUTERED' : 'INTACT'"></p></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                    
+                    <!-- 宠物详情页 -->
+                    <div x-show="subTab === 'detail'" class="bg-white rounded-[60px] p-20 shadow-sm border border-gray-50">
+                        <button @click="subTab = 'list'" class="mb-14 text-xs font-black text-gray-300 hover:text-black tracking-[0.2em] uppercase flex items-center transition">
+                            <span class="mr-4 text-xl">←</span> Back to Pet Archives
+                        </button>
+                        <div class="grid grid-cols-12 gap-20">
+                            <div class="col-span-4">
+                                <img :src="currentPet?.img" class="w-full aspect-square object-cover rounded-[60px] shadow-3xl mb-12 transform -rotate-2 hover:rotate-0 transition duration-700">
+                                <div class="space-y-6">
+                                    <div class="p-8 bg-gray-50 rounded-[35px] border border-gray-100">
+                                        <p class="text-[11px] font-black text-gray-300 uppercase tracking-widest mb-3">Individual Preference</p>
+                                        <p class="text-sm font-bold leading-relaxed" x-text="currentPet?.preference"></p>
+                                    </div>
+                                    <div class="p-8 bg-gray-50 rounded-[35px] border border-gray-100">
+                                        <p class="text-[11px] font-black text-gray-300 uppercase tracking-widest mb-3">Medical Timeline</p>
+                                        <div class="space-y-3">
+                                            <template x-for="log in currentPet?.history">
+                                                <div class="flex justify-between text-[11px] font-bold italic">
+                                                    <span class="text-gray-800" x-text="log.event"></span>
+                                                    <span class="text-gray-300" x-text="log.date"></span>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-span-8">
+                                <div class="flex justify-between items-end mb-12">
+                                    <h3 class="text-7xl font-black italic tracking-tighter" x-text="currentPet?.name"></h3>
+                                    <div class="flex space-x-3">
+                                        <span class="bg-emerald-50 text-emerald-600 px-6 py-2 rounded-2xl text-xs font-black" x-text="currentPet?.breed"></span>
+                                        <span class="bg-gray-100 text-gray-400 px-6 py-2 rounded-2xl text-xs font-black" x-text="currentPet?.gender === '公' ? '♂️ Male' : '♀️ Female'"></span>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-3 gap-10 mb-14">
+                                    <div class="bg-emerald-50/20 border border-emerald-100 p-10 rounded-[45px]">
+                                        <p class="text-[11px] font-black text-emerald-600 uppercase mb-4 tracking-[0.2em]">Nutrition Plan</p>
+                                        <p class="text-3xl font-black" x-text="currentPet?.weight * 20 + 'g/天'"></p>
+                                        <p class="text-xs text-gray-400 mt-2">根据体重计算的专业建议</p>
+                                    </div>
+                                    <div class="bg-blue-50/20 border border-blue-100 p-10 rounded-[45px]">
+                                        <p class="text-[11px] font-black text-blue-600 uppercase mb-4 tracking-[0.2em]">Exercise Need</p>
+                                        <p class="text-3xl font-black" x-text="currentPet?.age <= 2 ? '90 分钟/天' : '60 分钟/天'"></p>
+                                        <p class="text-xs text-gray-400 mt-2">根据年龄调整的运动量</p>
+                                    </div>
+                                    <div class="bg-purple-50/20 border border-purple-100 p-10 rounded-[45px]">
+                                        <p class="text-[11px] font-black text-purple-600 uppercase mb-4 tracking-[0.2em]">Next Vaccination</p>
+                                        <p class="text-3xl font-black">2024-06-15</p>
+                                        <p class="text-xs text-gray-400 mt-2">提前预约享 9 折优惠</p>
+                                    </div>
+                                </div>
+                                
+                                <div x-show="isPro" class="pro-recommend p-12 rounded-[50px] mb-12">
+                                    <div class="flex items-center space-x-4 mb-8">
+                                        <span class="text-3xl">👑</span>
+                                        <h4 class="text-2xl font-black">Pro Member Exclusive Recommendations</h4>
+                                    </div>
+                                    <div class="grid grid-cols-3 gap-6">
+                                        <template x-for="rec in proRecommendations">
+                                            <div class="bg-white p-6 rounded-[30px] cursor-pointer hover:shadow-lg transition">
+                                                <div class="text-3xl mb-3" x-text="rec.icon"></div>
+                                                <h5 class="font-black mb-2" x-text="rec.title"></h5>
+                                                <p class="text-xs text-gray-400 font-bold mb-3" x-text="rec.desc"></p>
+                                                <div class="flex items-center justify-between">
+                                                    <div>
+                                                        <span class="pro-price" x-text="'¥' + rec.originalPrice"></span>
+                                                        <span class="pro-discount ml-2" x-text="'¥' + rec.price"></span>
+                                                    </div>
+                                                    <button class="text-xs font-black text-emerald-600 underline">立即预约 →</button>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- [1] 智能匹配 -->
+                <div x-show="tab === 1">
+                    <div class="max-w-4xl mx-auto">
+                        <h2 class="text-6xl font-black italic mb-4">Smart Match.</h2>
+                        <p class="text-gray-400 font-bold tracking-tight mb-12">AI 驱动，为您精准匹配最合适的宠物服务</p>
+                        
+                        <div class="upet-card p-12 mb-12">
+                            <div class="grid grid-cols-2 gap-8 mb-8">
+                                <div>
+                                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 block">服务类型</label>
+                                    <select x-model="matchType" class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none focus:ring-2 focus:ring-emerald-500 font-bold">
+                                        <option>宠物寄养</option>
+                                        <option>上门喂养</option>
+                                        <option>遛狗服务</option>
+                                        <option>宠物美容</option>
+                                        <option>医疗护理</option>
+                                        <option>行为训练</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 block">服务地点（详细到社区）</label>
+                                    <input type="text" x-model="matchAddress.community" placeholder="请输入所在社区名称" 
+                                           class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none focus:ring-2 focus:ring-emerald-500 font-bold">
+                                </div>
+                                <div>
+                                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 block">所在街道</label>
+                                    <input type="text" x-model="matchAddress.street" placeholder="请输入街道名称" 
+                                           class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none focus:ring-2 focus:ring-emerald-500 font-bold">
+                                </div>
+                                <div>
+                                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 block">门牌号</label>
+                                    <input type="text" x-model="matchAddress.number" placeholder="请输入门牌号" 
+                                           class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none focus:ring-2 focus:ring-emerald-500 font-bold">
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-3 gap-8 mb-8">
+                                <div>
+                                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 block">单次预算 (CNY)</label>
+                                    <div class="flex items-center space-x-4">
+                                        <input type="number" x-model="matchBudget.min" placeholder="最低" class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none font-bold">
+                                        <span class="text-gray-300">/</span>
+                                        <input type="number" x-model="matchBudget.max" placeholder="最高" class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none font-bold">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 block">预约生效日期</label>
+                                    <input type="date" x-model="matchDate" class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none font-bold">
+                                </div>
+                                <div>
+                                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 block">服务时长</label>
+                                    <select class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none font-bold">
+                                        <option>单次服务</option>
+                                        <option>每周 2-3 次</option>
+                                        <option>每日服务</option>
+                                        <option>长期稳定</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <button @click="startMatching()" :class="isMatching ? 'matching-animation bg-emerald-400' : 'bg-emerald-600 hover:bg-emerald-700'"
+                                    class="w-full py-6 text-white rounded-[32px] font-black text-xl shadow-2xl shadow-emerald-600/20 transition tracking-widest uppercase">
+                                <span x-text="isMatching ? '⏳ 智能匹配中...' : '⚡ Start Smart Matching'"></span>
+                            </button>
+                        </div>
+
+                        <div x-show="matchResults.length > 0" class="space-y-6">
+                            <div class="flex items-center justify-between mb-6">
+                                <h3 class="text-3xl font-black italic">匹配结果 <span class="text-gray-400 text-lg font-normal" x-text="'(' + matchResults.length + ' 个服务)'"></span></h3>
+                                <div class="flex items-center space-x-4">
+                                    <span x-show="isPro" class="pro-gradient px-4 py-2 rounded-xl text-xs font-black text-white">👑 会员价已应用</span>
+                                    <select class="px-6 py-3 bg-white rounded-[24px] outline-none font-bold text-sm">
+                                        <option>按距离排序</option>
+                                        <option>按价格排序</option>
+                                        <option>按评分排序</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <template x-for="result in matchResults">
+                                <div class="upet-card p-8 service-item">
+                                    <div class="flex justify-between items-start">
+                                        <div class="flex items-center space-x-6">
+                                            <img :src="result.img" class="w-24 h-24 rounded-[28px] object-cover">
+                                            <div>
+                                                <h4 class="text-2xl font-black" x-text="result.name"></h4>
+                                                <p class="text-gray-400 font-bold text-sm" x-text="result.description"></p>
+                                                <div class="flex items-center space-x-4 mt-3">
+                                                    <span class="distance-tag px-4 py-1 rounded-full text-xs font-black" x-text="'📍 ' + result.distance"></span>
+                                                    <div class="flex items-center space-x-2">
+                                                        <span x-show="isPro && result.originalPrice" class="pro-price" x-text="'¥' + result.originalPrice"></span>
+                                                        <span class="bg-emerald-50 text-emerald-600 px-4 py-1 rounded-full text-xs font-black" x-text="'¥' + result.price"></span>
+                                                    </div>
+                                                    <span class="bg-gray-100 text-gray-500 px-4 py-1 rounded-full text-xs font-black" x-text="result.rating + '⭐'"></span>
+                                                </div>
+                                                <p class="text-xs text-gray-400 mt-2" x-text="'🏠 ' + result.address"></p>
+                                            </div>
+                                        </div>
+                                        <button class="px-8 py-4 bg-black text-white rounded-[24px] font-black text-xs hover:bg-emerald-600 transition uppercase tracking-widest">立即预约</button>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- [2] 宠物社区 -->
+                <div x-show="tab === 2">
+                    <div class="flex justify-between items-end mb-12">
+                        <div>
+                            <h2 class="text-6xl font-black italic mb-4">Pet Community.</h2>
+                            <p class="text-gray-400 font-bold tracking-tight">与万千宠主分享爱与经验</p>
+                        </div>
+                        <div class="flex space-x-4">
+                            <select x-model="communityFilter.type" class="px-6 py-3 bg-white rounded-[24px] outline-none font-bold text-sm">
+                                <option value="ALL">全部类型</option>
+                                <option value="SHARE">分享</option>
+                                <option value="QUESTION">提问</option>
+                                <option value="REVIEW">测评</option>
+                            </select>
+                            <select x-model="communityFilter.petType" class="px-6 py-3 bg-white rounded-[24px] outline-none font-bold text-sm">
+                                <option value="ALL">全部宠物</option>
+                                <option value="DOG">🐕 狗狗</option>
+                                <option value="CAT">🐱 猫咪</option>
+                                <option value="OTHER">🐰 其他</option>
+                            </select>
+                            <button @click="showCreatePost = true" class="bg-black text-white px-8 py-3 rounded-[24px] font-black text-sm hover:bg-emerald-600 transition">+ 发布动态</button>
+                        </div>
+                    </div>
+
+                    <div class="mb-12">
+                        <h3 class="text-2xl font-black italic mb-6 flex items-center">
+                            <span class="official-badge px-4 py-2 rounded-xl text-xs mr-4">🎯 OFFICIAL</span>
+                            官方活动
+                        </h3>
+                        <div class="grid grid-cols-3 gap-6">
+                            <template x-for="event in officialEvents">
+                                <div class="official-event p-8 rounded-[40px] service-item cursor-pointer">
+                                    <div class="flex items-start justify-between mb-4">
+                                        <span class="text-4xl" x-text="event.icon"></span>
+                                        <span class="official-badge px-3 py-1 rounded-full text-[10px] font-black uppercase">官方主办</span>
+                                    </div>
+                                    <h4 class="text-xl font-black mb-2" x-text="event.title"></h4>
+                                    <p class="text-sm text-gray-500 font-bold mb-4" x-text="event.description"></p>
+                                    <div class="flex items-center justify-between text-xs">
+                                        <span class="text-gray-400 font-bold" x-text="'📅 ' + event.date"></span>
+                                        <span class="text-gray-400 font-bold" x-text="'📍 ' + event.location"></span>
+                                    </div>
+                                    <div class="mt-4 pt-4 border-t border-emerald-200 flex items-center justify-between">
+                                        <span class="text-xs text-emerald-600 font-black" x-text="event.participants + '人已报名'"></span>
+                                        <button class="px-6 py-2 bg-emerald-600 text-white rounded-[20px] text-xs font-black hover:bg-emerald-700 transition">立即报名</button>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div class="masonry">
+                        <template x-for="post in filteredPosts">
+                            <div @click="viewPost(post)" class="upet-card p-8 mb-6 break-inside-avoid cursor-pointer hover:shadow-xl transition">
+                                <div class="flex items-center space-x-4 mb-6">
+                                    <div class="w-12 h-12 bg-gray-100 rounded-[20px] flex items-center justify-center font-black text-lg" x-text="post.author.substring(0,1)"></div>
+                                    <div>
+                                        <p class="font-black text-sm" x-text="post.author"></p>
+                                        <p class="text-[10px] text-gray-400 font-bold uppercase" x-text="post.topic"></p>
+                                    </div>
+                                    <div class="ml-auto">
+                                        <span class="bg-gray-100 text-gray-400 px-3 py-1 rounded-full text-[10px] font-black uppercase" x-text="post.petType === 'DOG' ? '🐕' : post.petType === 'CAT' ? '🐱' : '🐰'"></span>
+                                    </div>
+                                </div>
+                                <p class="text-sm font-bold leading-relaxed mb-6" x-text="post.content"></p>
+                                <img x-show="post.img" :src="post.img" class="w-full rounded-[28px] mb-6">
+                                <div class="flex items-center space-x-6">
+                                    <button class="flex items-center space-x-2 text-gray-400 hover:text-emerald-500 transition">
+                                        <span>🤍</span>
+                                        <span class="text-xs font-black" x-text="post.likes"></span>
+                                    </button>
+                                    <button class="flex items-center space-x-2 text-gray-400 hover:text-emerald-500 transition">
+                                        <span>💬</span>
+                                        <span class="text-xs font-black" x-text="post.comments.length"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- [3] 其他服务 -->
+                <div x-show="tab === 3">
+                    <h2 class="text-6xl font-black italic mb-4">More Services.</h2>
+                    <p class="text-gray-400 font-bold tracking-tight mb-12">探索更多专业宠物服务</p>
+                    <div class="grid grid-cols-3 gap-8">
+                        <template x-for="service in services">
+                            <div @click="viewService(service)" class="upet-card p-0 cursor-pointer overflow-hidden">
+                                <img :src="service.img" class="w-full h-48 object-cover">
+                                <div class="p-10">
+                                    <div class="text-5xl mb-6" x-text="service.icon"></div>
+                                    <h3 class="text-2xl font-black mb-2" x-text="service.name"></h3>
+                                    <p class="text-gray-400 text-sm font-bold mb-6" x-text="service.sub"></p>
+                                    <div class="flex items-center justify-between">
+                                        <div>
+                                            <span x-show="isPro" class="pro-price text-sm" x-text="'¥' + service.originalPrice + ' 起'"></span>
+                                            <p class="text-emerald-600 font-black" x-text="'¥' + service.price + ' 起'"></p>
+                                        </div>
+                                        <button class="px-6 py-3 bg-gray-50 text-gray-700 rounded-[24px] font-black text-xs hover:bg-emerald-600 hover:text-white transition uppercase tracking-widest">购买</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- [4] 智能提问 -->
+                <div x-show="tab === 4">
+                    <div class="max-w-4xl mx-auto">
+                        <h2 class="text-6xl font-black italic mb-4">AI Assistant.</h2>
+                        <p class="text-gray-400 font-bold tracking-tight mb-12">Upet 智慧管家，随时解答您的养宠疑问</p>
+                        <div class="upet-card p-8 mb-8 max-h-[60vh] overflow-y-auto custom-scroll">
+                            <template x-for="chat in chats">
+                                <div :class="chat.role === 'user' ? 'justify-end' : 'justify-start'" class="flex mb-6">
+                                    <div :class="chat.role === 'user' ? 'bg-emerald-600 text-white' : 'bg-gray-100'" 
+                                         class="max-w-[70%] p-6 rounded-[32px] font-bold text-sm">
+                                        <p x-text="chat.text"></p>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                        <div class="flex space-x-4">
+                            <input type="text" x-model="newChat" @keyup.enter="sendChat()" placeholder="输入您的问题..." 
+                                   class="flex-1 px-8 py-5 bg-white rounded-[32px] outline-none focus:ring-2 focus:ring-emerald-500 font-bold">
+                            <button @click="sendChat()" class="px-10 py-5 bg-emerald-600 text-white rounded-[32px] font-black hover:bg-emerald-700 transition">发送</button>
+                        </div>
+                        <div class="mt-8 flex flex-wrap gap-3">
+                            <button @click="quickAsk('如何训练狗狗定点上厕所？')" class="px-6 py-3 bg-gray-100 rounded-[20px] text-xs font-bold hover:bg-emerald-50 transition">🐕 如何训练狗狗定点上厕所？</button>
+                            <button @click="quickAsk('猫咪不吃东西怎么办？')" class="px-6 py-3 bg-gray-100 rounded-[20px] text-xs font-bold hover:bg-emerald-50 transition">🐱 猫咪不吃东西怎么办？</button>
+                            <button @click="quickAsk('宠物疫苗多久打一次？')" class="px-6 py-3 bg-gray-100 rounded-[20px] text-xs font-bold hover:bg-emerald-50 transition">💉 宠物疫苗多久打一次？</button>
+                            <button @click="quickAsk('如何判断宠物是否健康？')" class="px-6 py-3 bg-gray-100 rounded-[20px] text-xs font-bold hover:bg-emerald-50 transition">🏥 如何判断宠物是否健康？</button>
+                            <button @click="quickAsk('狗狗掉毛严重怎么办？')" class="px-6 py-3 bg-gray-100 rounded-[20px] text-xs font-bold hover:bg-emerald-50 transition">🦮 狗狗掉毛严重怎么办？</button>
+                            <button @click="quickAsk('猫咪为什么总是抓沙发？')" class="px-6 py-3 bg-gray-100 rounded-[20px] text-xs font-bold hover:bg-emerald-50 transition">🐈 猫咪为什么总是抓沙发？</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- [5] 个人中心 - 增强版 -->
+                <div x-show="tab === 5">
+                    <div class="max-w-4xl mx-auto">
+                        <div class="upet-card p-12 mb-12">
+                            <div class="flex items-center space-x-8 mb-12">
+                                <div class="w-32 h-32 bg-emerald-100 rounded-[50px] flex items-center justify-center font-black text-5xl text-emerald-600" x-text="reg.nickname.substring(0,1)"></div>
+                                <div>
+                                    <h2 class="text-4xl font-black mb-2" x-text="reg.nickname"></h2>
+                                    <p class="text-gray-400 font-bold" x-text="reg.city"></p>
+                                    <div class="flex space-x-3 mt-4">
+                                        <span class="bg-emerald-50 text-emerald-600 px-4 py-2 rounded-xl text-xs font-black uppercase">Member Since 2024</span>
+                                        <span x-show="isVolunteer" class="volunteer-badge px-4 py-2 rounded-xl text-xs font-black uppercase">🌟 志愿者</span>
+                                        <span x-show="isPro" class="pro-gradient px-4 py-2 rounded-xl text-xs font-black uppercase text-white">👑 Pro 会员</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-4 gap-6 mb-12">
+                                <div class="p-8 bg-gray-50 rounded-[35px]">
+                                    <p class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-2">我的宠物</p>
+                                    <p class="text-3xl font-black" x-text="pets.length"></p>
+                                </div>
+                                <div class="p-8 bg-gray-50 rounded-[35px]">
+                                    <p class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-2">社区动态</p>
+                                    <p class="text-3xl font-black">24</p>
+                                </div>
+                                <div class="p-8 bg-gray-50 rounded-[35px]">
+                                    <p class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-2">服务订单</p>
+                                    <p class="text-3xl font-black" x-text="orders.length"></p>
+                                </div>
+                                <div class="p-8 bg-gray-50 rounded-[35px]">
+                                    <p class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-2">优惠券</p>
+                                    <p class="text-3xl font-black" x-text="coupons.length"></p>
+                                </div>
+                            </div>
+
+                            <!-- 账户设置 -->
+                            <div class="mb-12">
+                                <h3 class="text-2xl font-black mb-6">⚙️ 账户设置</h3>
+                                <div class="space-y-3">
+                                    <button @click="personalSubTab = 'profile'" class="setting-item w-full flex justify-between items-center p-6 bg-gray-50 rounded-[28px] font-bold transition">
+                                        <div class="flex items-center space-x-4">
+                                            <span class="text-2xl">👤</span>
+                                            <span>个人信息编辑</span>
+                                        </div>
+                                        <span class="text-gray-400">→</span>
+                                    </button>
+                                    <button @click="personalSubTab = 'pets'" class="setting-item w-full flex justify-between items-center p-6 bg-gray-50 rounded-[28px] font-bold transition">
+                                        <div class="flex items-center space-x-4">
+                                            <span class="text-2xl">🐾</span>
+                                            <span>我的宠物档案</span>
+                                        </div>
+                                        <span class="text-gray-400">→</span>
+                                    </button>
+                                    <button @click="personalSubTab = 'orders'" class="setting-item w-full flex justify-between items-center p-6 bg-gray-50 rounded-[28px] font-bold transition">
+                                        <div class="flex items-center space-x-4">
+                                            <span class="text-2xl">📋</span>
+                                            <span>订单历史</span>
+                                        </div>
+                                        <span class="text-gray-400">→</span>
+                                    </button>
+                                    <button @click="personalSubTab = 'coupons'" class="setting-item w-full flex justify-between items-center p-6 bg-gray-50 rounded-[28px] font-bold transition">
+                                        <div class="flex items-center space-x-4">
+                                            <span class="text-2xl">🎫</span>
+                                            <span>优惠券</span>
+                                        </div>
+                                        <span class="text-gray-400">→</span>
+                                    </button>
+                                    <button @click="personalSubTab = 'privacy'" class="setting-item w-full flex justify-between items-center p-6 bg-gray-50 rounded-[28px] font-bold transition">
+                                        <div class="flex items-center space-x-4">
+                                            <span class="text-2xl">🔒</span>
+                                            <span>隐私与安全</span>
+                                        </div>
+                                        <span class="text-gray-400">→</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 地址管理 -->
+                            <div class="mb-12">
+                                <div class="flex items-center justify-between mb-6">
+                                    <h3 class="text-2xl font-black">📍 地址管理</h3>
+                                    <button @click="showAddAddress = true" class="px-6 py-3 bg-emerald-600 text-white rounded-[24px] font-black text-xs hover:bg-emerald-700 transition">+ 添加新地址</button>
+                                </div>
+                                <div class="space-y-4">
+                                    <template x-for="(addr, idx) in addresses">
+                                        <div :class="addr.isDefault ? 'address-card active' : 'address-card'" class="p-8 bg-gray-50 rounded-[35px]">
+                                            <div class="flex items-center justify-between">
+                                                <div class="flex items-center space-x-4">
+                                                    <span class="text-2xl">🏠</span>
+                                                    <div>
+                                                        <div class="flex items-center space-x-3">
+                                                            <p class="font-black" x-text="addr.name"></p>
+                                                            <span x-show="addr.isDefault" class="bg-emerald-500 text-white px-3 py-1 rounded-full text-[10px] font-black uppercase">默认</span>
+                                                        </div>
+                                                        <p class="text-sm text-gray-400 font-bold mt-1" x-text="addr.phone"></p>
+                                                        <p class="text-sm text-gray-500 font-bold mt-2" x-text="addr.fullAddress"></p>
+                                                    </div>
+                                                </div>
+                                                <div class="flex space-x-3">
+                                                    <button @click="setAsDefault(idx)" class="px-4 py-2 bg-gray-200 rounded-[16px] text-xs font-black hover:bg-emerald-500 hover:text-white transition">设为默认</button>
+                                                    <button @click="deleteAddress(idx)" class="px-4 py-2 bg-red-100 text-red-600 rounded-[16px] text-xs font-black hover:bg-red-500 hover:text-white transition">删除</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <!-- 成为志愿者 -->
+                            <div x-show="!isVolunteer" class="volunteer-card p-10 rounded-[40px] mb-8">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h3 class="text-2xl font-black mb-2">🌟 成为志愿者</h3>
+                                        <p class="text-sm text-gray-500 font-bold">加入 Upet 志愿者网络，用爱心陪伴更多毛孩子。</p>
+                                    </div>
+                                    <button @click="applyVolunteer()" class="px-8 py-4 bg-amber-500 text-white rounded-[28px] font-black text-sm hover:bg-amber-600 transition uppercase tracking-widest">立即申请</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 个人中心子页面 -->
+                <div x-show="personalSubTab === 'profile'" class="max-w-4xl mx-auto">
+                    <button @click="personalSubTab = 'list'" class="mb-8 text-xs font-black text-gray-300 hover:text-black tracking-[0.2em] uppercase flex items-center transition">
+                        <span class="mr-4 text-xl">←</span> 返回个人中心
+                    </button>
+                    <div class="upet-card p-12">
+                        <h2 class="text-4xl font-black mb-8">👤 个人信息编辑</h2>
+                        <div class="grid grid-cols-2 gap-8">
+                            <div>
+                                <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 block">昵称</label>
+                                <input type="text" x-model="reg.nickname" class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none font-bold">
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 block">城市</label>
+                                <input type="text" x-model="reg.city" class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none font-bold">
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 block">年龄</label>
+                                <input type="number" x-model="reg.age" class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none font-bold">
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 block">性别</label>
+                                <select x-model="reg.gender" class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none font-bold">
+                                    <option>男</option><option>女</option>
+                                </select>
+                            </div>
+                            <div class="col-span-2">
+                                <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 block">电话</label>
+                                <input type="tel" x-model="reg.phone" class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none font-bold">
+                            </div>
+                        </div>
+                        <button @click="saveProfile()" class="mt-8 w-full py-6 bg-emerald-600 text-white rounded-[32px] font-black text-xl hover:bg-emerald-700 transition">保存修改</button>
+                    </div>
+                </div>
+
+                <div x-show="personalSubTab === 'pets'" class="max-w-4xl mx-auto">
+                    <button @click="personalSubTab = 'list'" class="mb-8 text-xs font-black text-gray-300 hover:text-black tracking-[0.2em] uppercase flex items-center transition">
+                        <span class="mr-4 text-xl">←</span> 返回个人中心
+                    </button>
+                    <div class="upet-card p-12">
+                        <div class="flex justify-between items-center mb-8">
+                            <h2 class="text-4xl font-black">🐾 我的宠物档案</h2>
+                            <button @click="tab = 0" class="px-6 py-3 bg-emerald-600 text-white rounded-[24px] font-black text-xs hover:bg-emerald-700 transition">管理宠物</button>
+                        </div>
+                        <div class="space-y-6">
+                            <template x-for="p in pets">
+                                <div class="flex items-center space-x-6 p-6 bg-gray-50 rounded-[35px]">
+                                    <img :src="p.img" class="w-24 h-24 rounded-[28px] object-cover">
+                                    <div class="flex-1">
+                                        <h3 class="text-xl font-black" x-text="p.name"></h3>
+                                        <p class="text-sm text-gray-400" x-text="p.breed + ' | ' + p.age + '岁 | ' + p.weight + 'kg'"></p>
+                                    </div>
+                                    <button @click="currentPet = p; tab = 0; subTab = 'detail'" class="px-6 py-3 bg-gray-200 rounded-[20px] text-xs font-black hover:bg-emerald-500 hover:text-white transition">查看详情</button>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <div x-show="personalSubTab === 'orders'" class="max-w-4xl mx-auto">
+                    <button @click="personalSubTab = 'list'" class="mb-8 text-xs font-black text-gray-300 hover:text-black tracking-[0.2em] uppercase flex items-center transition">
+                        <span class="mr-4 text-xl">←</span> 返回个人中心
+                    </button>
+                    <div class="upet-card p-12">
+                        <h2 class="text-4xl font-black mb-8">📋 订单历史</h2>
+                        <div class="space-y-4">
+                            <template x-for="order in orders">
+                                <div class="p-8 bg-gray-50 rounded-[35px]">
+                                    <div class="flex items-center justify-between mb-4">
+                                        <div class="flex items-center space-x-4">
+                                            <span class="text-3xl" x-text="order.icon"></span>
+                                            <div>
+                                                <h3 class="font-black" x-text="order.service"></h3>
+                                                <p class="text-xs text-gray-400" x-text="order.date"></p>
+                                            </div>
+                                        </div>
+                                        <span :class="order.status === 'completed' ? 'bg-emerald-100 text-emerald-600' : order.status === 'pending' ? 'bg-amber-100 text-amber-600' : 'bg-gray-100 text-gray-600'" 
+                                              class="px-4 py-2 rounded-full text-xs font-black uppercase" x-text="order.status === 'completed' ? '已完成' : order.status === 'pending' ? '进行中' : '已取消'"></span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <p class="text-sm text-gray-400" x-text="order.description"></p>
+                                        <p class="text-xl font-black text-emerald-600" x-text="'¥' + order.price"></p>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <div x-show="personalSubTab === 'coupons'" class="max-w-4xl mx-auto">
+                    <button @click="personalSubTab = 'list'" class="mb-8 text-xs font-black text-gray-300 hover:text-black tracking-[0.2em] uppercase flex items-center transition">
+                        <span class="mr-4 text-xl">←</span> 返回个人中心
+                    </button>
+                    <div class="upet-card p-12">
+                        <h2 class="text-4xl font-black mb-8">🎫 优惠券</h2>
+                        <div class="grid grid-cols-2 gap-6">
+                            <template x-for="coupon in coupons">
+                                <div class="coupon-card p-8 rounded-[35px] relative overflow-hidden">
+                                    <div class="absolute top-0 right-0 w-20 h-20 bg-white/30 rounded-bl-full"></div>
+                                    <div class="relative">
+                                        <div class="flex items-center justify-between mb-4">
+                                            <span class="text-3xl" x-text="coupon.icon"></span>
+                                            <span :class="coupon.used ? 'bg-gray-200 text-gray-500' : 'bg-emerald-500 text-white'" 
+                                                  class="px-4 py-2 rounded-full text-xs font-black uppercase" x-text="coupon.used ? '已使用' : '可使用'"></span>
+                                        </div>
+                                        <h3 class="text-2xl font-black mb-2" x-text="coupon.title"></h3>
+                                        <p class="text-sm text-gray-600 font-bold mb-4" x-text="coupon.desc"></p>
+                                        <div class="flex items-center justify-between">
+                                            <p class="text-xs text-gray-500" x-text="'有效期至：' + coupon.expire"></p>
+                                            <button :disabled="coupon.used" 
+                                                    :class="coupon.used ? 'bg-gray-300 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700'"
+                                                    class="px-6 py-3 text-white rounded-[20px] text-xs font-black transition">立即使用</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <div x-show="personalSubTab === 'privacy'" class="max-w-4xl mx-auto">
+                    <button @click="personalSubTab = 'list'" class="mb-8 text-xs font-black text-gray-300 hover:text-black tracking-[0.2em] uppercase flex items-center transition">
+                        <span class="mr-4 text-xl">←</span> 返回个人中心
+                    </button>
+                    <div class="upet-card p-12">
+                        <h2 class="text-4xl font-black mb-8">🔒 隐私与安全</h2>
+                        <div class="space-y-6">
+                            <div class="p-8 bg-gray-50 rounded-[35px]">
+                                <div class="flex items-center justify-between mb-4">
+                                    <div>
+                                        <h3 class="font-black mb-2">修改密码</h3>
+                                        <p class="text-sm text-gray-400">定期修改密码可以提高账户安全性</p>
+                                    </div>
+                                    <button class="px-6 py-3 bg-emerald-600 text-white rounded-[24px] font-black text-xs hover:bg-emerald-700 transition">修改</button>
+                                </div>
+                            </div>
+                            <div class="p-8 bg-gray-50 rounded-[35px]">
+                                <div class="flex items-center justify-between mb-4">
+                                    <div>
+                                        <h3 class="font-black mb-2">绑定手机号</h3>
+                                        <p class="text-sm text-gray-400" x-text="reg.phone"></p>
+                                    </div>
+                                    <button class="px-6 py-3 bg-gray-200 text-gray-700 rounded-[24px] font-black text-xs hover:bg-gray-300 transition">更换</button>
+                                </div>
+                            </div>
+                            <div class="p-8 bg-gray-50 rounded-[35px]">
+                                <div class="flex items-center justify-between mb-4">
+                                    <div>
+                                        <h3 class="font-black mb-2">隐私设置</h3>
+                                        <p class="text-sm text-gray-400">管理您的个人信息可见性</p>
+                                    </div>
+                                    <button class="px-6 py-3 bg-gray-200 text-gray-700 rounded-[24px] font-black text-xs hover:bg-gray-300 transition">设置</button>
+                                </div>
+                            </div>
+                            <div class="p-8 bg-gray-50 rounded-[35px]">
+                                <div class="flex items-center justify-between mb-4">
+                                    <div>
+                                        <h3 class="font-black mb-2">登录设备管理</h3>
+                                        <p class="text-sm text-gray-400">查看和管理已登录的设备</p>
+                                    </div>
+                                    <button class="px-6 py-3 bg-gray-200 text-gray-700 rounded-[24px] font-black text-xs hover:bg-gray-300 transition">管理</button>
+                                </div>
+                            </div>
+                            <div class="p-8 bg-red-50 rounded-[35px] border-2 border-red-200">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h3 class="font-black mb-2 text-red-600">注销账户</h3>
+                                        <p class="text-sm text-gray-400">注销后所有数据将被永久删除</p>
+                                    </div>
+                                    <button class="px-6 py-3 bg-red-600 text-white rounded-[24px] font-black text-xs hover:bg-red-700 transition">注销</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- [6] 志愿者服务 - 增强版 -->
+                <div x-show="tab === 6">
+                    <div class="mb-12">
+                        <h2 class="text-6xl font-black italic mb-4">Volunteer Service.</h2>
+                        <p class="text-gray-400 font-bold tracking-tight">用爱心陪伴，让每只宠物都感受到温暖</p>
+                    </div>
+
+                    <div x-show="isVolunteer" class="volunteer-card p-10 rounded-[40px] mb-12">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-6">
+                                <div class="w-20 h-20 bg-amber-500 rounded-[30px] flex items-center justify-center text-4xl">🌟</div>
+                                <div>
+                                    <h3 class="text-2xl font-black mb-2">志愿者认证已激活</h3>
+                                    <p class="text-sm text-gray-500 font-bold">感谢您的爱心奉献！当前志愿时长：<span class="text-amber-600 font-black" x-text="volunteerHours"></span> 小时</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-2">服务等级</p>
+                                <span class="volunteer-badge px-6 py-3 rounded-[20px] text-sm font-black">Lv.1 爱心志愿者</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex space-x-4 mb-12">
+                        <button @click="volunteerSubTab = 'projects'" 
+                                :class="volunteerSubTab === 'projects' ? 'bg-amber-500 text-white' : 'bg-white text-gray-600'"
+                                class="px-8 py-4 rounded-[28px] font-black text-sm transition uppercase tracking-widest">
+                            📋 志愿服务项目
+                        </button>
+                        <button @click="volunteerSubTab = 'requests'" 
+                                :class="volunteerSubTab === 'requests' ? 'bg-amber-500 text-white' : 'bg-white text-gray-600'"
+                                class="px-8 py-4 rounded-[28px] font-black text-sm transition uppercase tracking-widest">
+                            📢 服务征集
+                        </button>
+                    </div>
+
+                    <!-- 志愿服务项目 - 必须成为志愿者才能接取 -->
+                    <div x-show="volunteerSubTab === 'projects'">
+                        <div x-show="!isVolunteer" class="upet-card p-16 text-center mb-12">
+                            <div class="text-6xl mb-6">🔒</div>
+                            <h3 class="text-2xl font-black mb-4">需要先成为志愿者</h3>
+                            <p class="text-gray-400 font-bold mb-8">完成志愿者认证后，您可以接取这些爱心服务项目，用爱心陪伴更多毛孩子</p>
+                            <button @click="applyVolunteer()" class="px-10 py-5 bg-amber-500 text-white rounded-[28px] font-black hover:bg-amber-600 transition uppercase tracking-widest">立即申请成为志愿者</button>
+                        </div>
+
+                        <div x-show="isVolunteer" class="grid grid-cols-2 gap-8">
+                            <template x-for="project in volunteerProjects">
+                                <div class="upet-card p-8 service-item">
+                                    <div class="flex items-start justify-between mb-4">
+                                        <span class="text-4xl" x-text="project.icon"></span>
+                                        <span :class="project.urgency === 'high' ? 'bg-red-100 text-red-600' : 'bg-emerald-100 text-emerald-600'" 
+                                              class="px-3 py-1 rounded-full text-[10px] font-black uppercase" x-text="project.urgency === 'high' ? '🔥 紧急' : '⭐ 常规'"></span>
+                                    </div>
+                                    <h4 class="text-xl font-black mb-2" x-text="project.title"></h4>
+                                    <p class="text-sm text-gray-500 font-bold mb-4" x-text="project.description"></p>
+                                    <div class="space-y-2 mb-6">
+                                        <div class="flex items-center space-x-3 text-xs text-gray-400 font-bold">
+                                            <span>📍</span>
+                                            <span x-text="project.location"></span>
+                                        </div>
+                                        <div class="flex items-center space-x-3 text-xs text-gray-400 font-bold">
+                                            <span>📅</span>
+                                            <span x-text="project.schedule"></span>
+                                        </div>
+                                        <div class="flex items-center space-x-3 text-xs text-gray-400 font-bold">
+                                            <span>⏱️</span>
+                                            <span x-text="project.duration"></span>
+                                        </div>
+                                        <div class="flex items-center space-x-3 text-xs text-gray-400 font-bold">
+                                            <span>🎁</span>
+                                            <span x-text="project.reward"></span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-between pt-4 border-t border-gray-100">
+                                        <span class="text-xs text-gray-400 font-bold" x-text="project.taken + '/' + project.slots + '人已接取'"></span>
+                                        <button :disabled="project.taken >= project.slots" 
+                                                :class="project.taken >= project.slots ? 'bg-gray-200 cursor-not-allowed' : 'bg-amber-500 hover:bg-amber-600'"
+                                                @click="takeProject(project)"
+                                                class="px-6 py-3 text-white rounded-[20px] text-xs font-black transition uppercase tracking-widest">
+                                            <span x-text="project.taken >= project.slots ? '已满员' : '立即接取'"></span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- 服务征集 - 征集数量达标后变为志愿项目 -->
+                    <div x-show="volunteerSubTab === 'requests'">
+                        <div class="upet-card p-12 mb-12">
+                            <h3 class="text-2xl font-black mb-6">📢 提交志愿服务需求</h3>
+                            <p class="text-gray-400 font-bold mb-8">告诉我们您需要的志愿服务，当征集数量达到要求后，平台将自动发布为正式志愿项目</p>
+                            
+                            <div class="grid grid-cols-2 gap-8 mb-8">
+                                <div>
+                                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 block">服务类型</label>
+                                    <select x-model="volunteerRequest.type" class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none font-bold">
+                                        <option value="">请选择服务类型</option>
+                                        <option value="walk">工作日白天遛狗</option>
+                                        <option value="feed">定期上门喂猫</option>
+                                        <option value="company">长期稳定陪伴</option>
+                                        <option value="medical">就医陪同</option>
+                                        <option value="emergency">紧急临时照顾</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 block">所在社区</label>
+                                    <input type="text" x-model="volunteerRequest.community" placeholder="请输入社区名称" 
+                                           class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none font-bold">
+                                </div>
+                                <div>
+                                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 block">宠物类型</label>
+                                    <select x-model="volunteerRequest.petType" class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none font-bold">
+                                        <option value="">请选择</option>
+                                        <option value="dog">🐕 狗狗</option>
+                                        <option value="cat">🐱 猫咪</option>
+                                        <option value="other">🐰 其他</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 block">需求频率</label>
+                                    <select x-model="volunteerRequest.frequency" class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none font-bold">
+                                        <option value="">请选择</option>
+                                        <option value="daily">每日</option>
+                                        <option value="weekly">每周 2-3 次</option>
+                                        <option value="monthly">每月数次</option>
+                                        <option value="occasional">偶尔需要</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-8">
+                                <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 block">详细说明</label>
+                                <textarea x-model="volunteerRequest.description" placeholder="请详细描述您的需求，包括宠物性格、特殊注意事项等..." 
+                                          class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none font-bold h-32 resize-none"></textarea>
+                            </div>
+
+                            <button @click="submitVolunteerRequest()" class="w-full py-6 bg-amber-500 text-white rounded-[32px] font-black text-xl shadow-2xl shadow-amber-500/20 hover:bg-amber-600 transition tracking-widest uppercase">
+                                提交需求
+                            </button>
+                        </div>
+
+                        <!-- 需求统计与进度 -->
+                        <div class="mb-12">
+                            <h3 class="text-2xl font-black mb-6">📊 需求征集进度</h3>
+                            <p class="text-gray-400 font-bold mb-8">当征集数量达到目标后，将自动发布为正式志愿项目</p>
+                            <div class="grid grid-cols-2 gap-6">
+                                <template x-for="(stat, idx) in volunteerRequestStats">
+                                    <div class="upet-card p-8">
+                                        <div class="flex items-center justify-between mb-4">
+                                            <h4 class="font-black" x-text="stat.name"></h4>
+                                            <span x-show="stat.count >= stat.threshold" class="bg-emerald-100 text-emerald-600 px-4 py-2 rounded-full text-xs font-black">✓ 已发布</span>
+                                            <span x-show="stat.count < stat.threshold" class="bg-amber-100 text-amber-600 px-4 py-2 rounded-full text-xs font-black" x-text="'还需 ' + (stat.threshold - stat.count)"></span>
+                                        </div>
+                                        <div class="flex items-center justify-between mb-2">
+                                            <span class="text-3xl font-black text-amber-500" x-text="stat.count"></span>
+                                            <span class="text-sm text-gray-400 font-bold" x-text="'目标：' + stat.threshold"></span>
+                                        </div>
+                                        <div class="w-full h-3 bg-gray-200 rounded-full overflow-hidden">
+                                            <div class="progress-bar h-full rounded-full transition-all duration-500" 
+                                                 :style="'width: ' + Math.min((stat.count / stat.threshold) * 100, 100) + '%'"></div>
+                                        </div>
+                                        <p class="text-xs text-gray-400 mt-3" x-text="stat.count >= stat.threshold ? '已自动发布为志愿项目' : '征集进行中...'"></p>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- 已发布项目（基于需求统计达标后发布） -->
+                        <div>
+                            <h3 class="text-2xl font-black mb-6">🎯 已发布的志愿项目</h3>
+                            <div class="space-y-4">
+                                <template x-for="project in publishedFromRequests">
+                                    <div class="upet-card p-8 service-item">
+                                        <div class="flex items-center justify-between">
+                                            <div class="flex items-center space-x-6">
+                                                <span class="text-3xl" x-text="project.icon"></span>
+                                                <div>
+                                                    <h4 class="font-black" x-text="project.title"></h4>
+                                                    <p class="text-xs text-gray-400 font-bold" x-text="project.location"></p>
+                                                    <p class="text-xs text-emerald-600 font-bold mt-1">📈 由用户需求征集发布</p>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center space-x-4">
+                                                <span class="bg-amber-50 text-amber-600 px-4 py-2 rounded-xl text-xs font-black" x-text="project.slots + '个名额'"></span>
+                                                <button x-show="isVolunteer" class="px-6 py-3 bg-amber-500 text-white rounded-[20px] text-xs font-black hover:bg-amber-600 transition">报名参与</button>
+                                                <button x-show="!isVolunteer" disabled class="px-6 py-3 bg-gray-300 text-gray-500 rounded-[20px] text-xs font-black cursor-not-allowed">需志愿者认证</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- 帖子详情模态框 -->
+    <div x-show="showPostModal" class="fixed inset-0 z-[200] modal-overlay flex items-center justify-center p-8" x-cloak>
+        <div class="bg-white rounded-[60px] p-12 max-w-3xl w-full max-h-[90vh] overflow-y-auto custom-scroll" @click.away="showPostModal = false">
+            <button @click="showPostModal = false" class="mb-8 text-xs font-black text-gray-300 hover:text-black tracking-[0.2em] uppercase">← 返回社区</button>
+            <div x-show="currentPost">
+                <div class="flex items-center space-x-4 mb-8">
+                    <div class="w-16 h-16 bg-gray-100 rounded-[28px] flex items-center justify-center font-black text-2xl" x-text="currentPost?.author.substring(0,1)"></div>
+                    <div>
+                        <p class="font-black text-lg" x-text="currentPost?.author"></p>
+                        <p class="text-xs text-gray-400 font-bold uppercase" x-text="currentPost?.topic"></p>
+                    </div>
+                </div>
+                <p class="text-base font-bold leading-relaxed mb-8" x-text="currentPost?.content"></p>
+                <img x-show="currentPost?.img" :src="currentPost?.img" class="w-full rounded-[40px] mb-8">
+                <div class="border-t border-gray-100 pt-8">
+                    <h4 class="text-xl font-black mb-6">评论 (<span x-text="currentPost?.comments.length"></span>)</h4>
+                    <div class="space-y-4 mb-6">
+                        <template x-for="comment in currentPost?.comments">
+                            <div class="p-6 bg-gray-50 rounded-[28px]">
+                                <p class="font-black text-sm" x-text="comment.user"></p>
+                                <p class="text-sm font-bold" x-text="comment.text"></p>
+                            </div>
+                        </template>
+                    </div>
+                    <div class="flex space-x-4">
+                        <input type="text" x-model="newComment" @keyup.enter="addComment()" placeholder="写下你的评论..." 
+                               class="flex-1 px-6 py-4 bg-gray-50 rounded-[28px] outline-none font-bold">
+                        <button @click="addComment()" class="px-8 py-4 bg-emerald-600 text-white rounded-[28px] font-black hover:bg-emerald-700 transition">发布</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 服务详情模态框 -->
+    <div x-show="showServiceModal" class="fixed inset-0 z-[200] modal-overlay flex items-center justify-center p-8" x-cloak>
+        <div class="bg-white rounded-[60px] p-12 max-w-4xl w-full max-h-[90vh] overflow-y-auto custom-scroll" @click.away="showServiceModal = false">
+            <button @click="showServiceModal = false" class="mb-8 text-xs font-black text-gray-300 hover:text-black tracking-[0.2em] uppercase">← 返回服务列表</button>
+            <div x-show="currentService">
+                <img :src="currentService?.img" class="w-full h-64 object-cover rounded-[40px] mb-8">
+                <div class="flex items-center space-x-6 mb-8">
+                    <span class="text-6xl" x-text="currentService?.icon"></span>
+                    <div>
+                        <h2 class="text-4xl font-black mb-2" x-text="currentService?.name"></h2>
+                        <p class="text-gray-400 font-bold" x-text="currentService?.sub"></p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-6 mb-8">
+                    <template x-for="item in currentService?.details">
+                        <div class="p-8 bg-gray-50 rounded-[35px] service-item">
+                            <h4 class="font-black mb-2" x-text="item.title"></h4>
+                            <p class="text-sm text-gray-500 font-bold mb-3" x-text="item.desc"></p>
+                            <div class="flex items-center space-x-3">
+                                <span x-show="isPro && item.originalPrice" class="pro-price" x-text="'¥' + item.originalPrice"></span>
+                                <span class="text-amber-600 font-black text-xl" x-text="'¥' + item.price + ' 起'"></span>
+                            </div>
+                            <button @click="purchaseService(item)" class="w-full mt-4 py-4 bg-emerald-600 text-white rounded-[24px] font-black text-xs hover:bg-emerald-700 transition uppercase">立即购买</button>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 发布帖子模态框 -->
+    <div x-show="showCreatePost" class="fixed inset-0 z-[200] modal-overlay flex items-center justify-center p-8" x-cloak>
+        <div class="bg-white rounded-[60px] p-12 max-w-2xl w-full" @click.away="showCreatePost = false">
+            <h2 class="text-3xl font-black mb-8">发布动态</h2>
+            <div class="space-y-6">
+                <div>
+                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 block">内容类型</label>
+                    <select x-model="newPost.type" class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none font-bold">
+                        <option value="SHARE">分享</option>
+                        <option value="QUESTION">提问</option>
+                        <option value="REVIEW">测评</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 block">宠物类型</label>
+                    <select x-model="newPost.petType" class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none font-bold">
+                        <option value="DOG">🐕 狗狗</option>
+                        <option value="CAT">🐱 猫咪</option>
+                        <option value="OTHER">🐰 其他</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 block">内容</label>
+                    <textarea x-model="newPost.content" placeholder="分享你的养宠心得..." 
+                              class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none font-bold h-32 resize-none"></textarea>
+                </div>
+                <div class="flex space-x-4">
+                    <button @click="showCreatePost = false" class="flex-1 py-5 bg-gray-100 text-gray-700 rounded-[28px] font-black hover:bg-gray-200 transition">取消</button>
+                    <button @click="publishPost()" class="flex-1 py-5 bg-emerald-600 text-white rounded-[28px] font-black hover:bg-emerald-700 transition">发布</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加地址模态框 -->
+    <div x-show="showAddAddress" class="fixed inset-0 z-[200] modal-overlay flex items-center justify-center p-8" x-cloak>
+        <div class="bg-white rounded-[60px] p-12 max-w-2xl w-full" @click.away="showAddAddress = false">
+            <h2 class="text-3xl font-black mb-8">添加新地址</h2>
+            <div class="space-y-6">
+                <input type="text" x-model="newAddress.name" placeholder="联系人姓名" class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none font-bold">
+                <input type="tel" x-model="newAddress.phone" placeholder="联系电话" class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none font-bold">
+                <textarea x-model="newAddress.fullAddress" placeholder="详细地址" class="w-full px-6 py-4 bg-gray-50 rounded-[24px] outline-none font-bold h-24 resize-none"></textarea>
+                <div class="flex items-center space-x-4">
+                    <input type="checkbox" x-model="newAddress.isDefault" class="w-6 h-6 rounded-xl text-emerald-500">
+                    <label class="text-sm font-bold">设为默认地址</label>
+                </div>
+                <div class="flex space-x-4">
+                    <button @click="showAddAddress = false" class="flex-1 py-5 bg-gray-100 text-gray-700 rounded-[28px] font-black hover:bg-gray-200 transition">取消</button>
+                    <button @click="addAddress()" class="flex-1 py-5 bg-emerald-600 text-white rounded-[28px] font-black hover:bg-emerald-700 transition">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function upetContext() {
+            return {
+                isLoggedIn: false,
+                isPro: false,
+                isVolunteer: false,
+                volunteerHours: 12,
+                tab: 0,
+                subTab: 'list',
+                personalSubTab: 'list',
+                volunteerSubTab: 'projects',
+                currentPet: null,
+                matchType: '宠物寄养',
+                matchResults: [],
+                isMatching: false,
+                matchAddress: { community: '', street: '', number: '' },
+                matchBudget: { min: '', max: '' },
+                matchDate: '',
+                communityFilter: { type: 'ALL', petType: 'ALL' },
+                showPostModal: false,
+                showServiceModal: false,
+                showCreatePost: false,
+                showAddAddress: false,
+                currentPost: null,
+                currentService: null,
+                newComment: '',
+                newChat: '',
+                reg: { nickname: '宠爱的你', city: '北京市 朝阳区', age: 28, gender: '女', phone: '138****8888', agree: true },
+                volunteerRequest: { type: '', community: '', petType: '', frequency: '', description: '' },
+                newAddress: { name: '', phone: '', fullAddress: '', isDefault: false },
+                newPost: { type: 'SHARE', petType: 'DOG', content: '' },
+                
+                navItems: [
+                    { name: '宠物档案', icon: '🧬' },
+                    { name: '智能匹配', icon: '⚡' },
+                    { name: '宠物社区', icon: '👭' },
+                    { name: '其他服务', icon: '📦' },
+                    { name: '智能提问', icon: '✨' },
+                    { name: '个人中心', icon: '👤' },
+                    { name: '志愿服务', icon: '🌟' }
+                ],
+                
+                officialEvents: [
+                    { id: 'E1', title: '文明养宠讲座', description: '学习科学养宠知识，了解城市养宠法规', icon: '📚', date: '2024-04-15 14:00', location: '朝阳区社区活动中心', participants: 156 },
+                    { id: 'E2', title: '萌宠运动会', description: '带上毛孩子参加趣味比赛，赢取奖品', icon: '🏆', date: '2024-04-20 10:00', location: '朝阳公园大草坪', participants: 289 },
+                    { id: 'E3', title: '宠主茶话会', description: '与同城宠主交流养宠心得', icon: '🍵', date: '2024-04-25 15:00', location: 'Upet 线下体验店', participants: 78 }
+                ],
+                
+                pets: [
+                    { id: 'P1', name: 'MOCHA', breed: 'French Bulldog', age: 3, weight: 12.5, gender: '公', isNeutered: true, img: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=600', preference: '喜欢早晨散步，对鸡肉零食毫无抵抗力', history: [{event: '年度体检', date: '2024-01-15'}, {event: '疫苗接种', date: '2023-12-01'}] },
+                    { id: 'P2', name: 'LUNA', breed: 'British Shorthair', age: 2, weight: 4.8, gender: '母', isNeutered: true, img: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1927?w=600', preference: '偏爱安静环境，喜欢窗台晒太阳', history: [{event: '驱虫处理', date: '2024-02-10'}, {event: '牙齿清洁', date: '2024-01-05'}] }
+                ],
+                
+                posts: [
+                    { id: 1, petType: 'DOG', topic: 'SHARE', author: '阿黄妈', likes: 124, content: '终于带摩卡去露营了！这款宠物帐篷真的超轻便，推荐给大家。', img: 'https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=600', comments: [{user: '小李', text: '求帐篷品牌！', date: '2024-03-20'}] },
+                    { id: 2, petType: 'CAT', topic: 'QUESTION', author: '新手铲屎官', likes: 56, content: '第一次养猫，请问大家猫咪一天应该喂几次比较合适？', img: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?w=600', comments: [{user: '老猫奴', text: '成年猫一般一天两次就好', date: '2024-03-19'}] },
+                    { id: 3, petType: 'DOG', topic: 'REVIEW', author: '金毛多多', likes: 203, content: '这款自动喂食器用了一个月，真心推荐！可以远程控制。', img: 'https://images.unsplash.com/photo-1589924691195-41432c84c161?w=600', comments: [{user: '上班族', text: '正好需要！', date: '2024-03-22'}] },
+                    { id: 4, petType: 'CAT', topic: 'SHARE', author: '咪奴', likes: 89, content: '给主子买了新猫爬架，她超级喜欢！每天都在上面睡觉。', img: 'https://images.unsplash.com/photo-1545249390-16025379442d3?w=600', comments: [{user: '猫奴 2 号', text: '什么牌子的？', date: '2024-03-18'}] },
+                    { id: 5, petType: 'DOG', topic: 'QUESTION', author: '哈士奇家长', likes: 45, content: '哈士奇拆家太严重了，有什么好的训练方法吗？', img: 'https://images.unsplash.com/photo-1563889958749-6a5e3a1d4f93?w=600', comments: [{user: '训犬师小王', text: '需要增加运动量，每天至少 2 小时', date: '2024-03-21'}] },
+                    { id: 6, petType: 'CAT', topic: 'REVIEW', author: '布偶控', likes: 167, content: '这款猫砂真的太好用了！结团快，除臭效果一流。', img: 'https://images.unsplash.com/photo-1583511655827-92e1788f3c30?w=600', comments: [{user: '省钱达人', text: '求链接！', date: '2024-03-20'}] },
+                    { id: 7, petType: 'OTHER', topic: 'SHARE', author: '兔兔爱好者', likes: 72, content: '第一次带兔子出门散步，它看起来很开心呢！', img: 'https://images.unsplash.com/photo-1585110396065-883058b68a63?w=600', comments: [{user: '好奇宝宝', text: '兔子也能遛吗？', date: '2024-03-19'}] },
+                    { id: 8, petType: 'DOG', topic: 'SHARE', author: '柯基短腿', likes: 234, content: '我家柯基学会新技能了！会自己拿拖鞋了！', img: 'https://images.unsplash.com/photo-1519098901909-b1553a1190af?w=600', comments: [{user: '羡慕', text: '怎么训练的？', date: '2024-03-22'}] },
+                    { id: 9, petType: 'CAT', topic: 'QUESTION', author: '焦虑猫妈', likes: 38, content: '猫咪最近总是呕吐，有没有类似经历的？需要去医院吗？', img: 'https://images.unsplash.com/photo-1533738363-b7f9aef128ce?w=600', comments: [{user: '兽医朋友', text: '建议尽快就医，可能是毛球症', date: '2024-03-21'}] },
+                    { id: 10, petType: 'DOG', topic: 'REVIEW', author: '拉布拉多爸', likes: 156, content: '这款狗粮营养成分很好，狗狗吃了毛发都亮了不少！', img: 'https://images.unsplash.com/photo-1589924691195-41432c84c161?w=600', comments: [{user: '追求品质', text: '什么牌子的？', date: '2024-03-20'}] },
+                    { id: 11, petType: 'CAT', topic: 'SHARE', author: '暹罗猫奴', likes: 98, content: '给猫咪做了个新发型，大家觉得怎么样？', img: 'https://images.unsplash.com/photo-1513245543132-31f507417b26?w=600', comments: [{user: '时尚达人', text: '太可爱了！', date: '2024-03-23'}] },
+                    { id: 12, petType: 'DOG', topic: 'QUESTION', author: '边境牧羊', likes: 67, content: '边牧精力太旺盛了，每天运动多久合适？', img: 'https://images.unsplash.com/photo-1503256207526-0d5d80fa2f47?w=600', comments: [{user: '专业训犬', text: '至少 2-3 小时，还需要脑力训练', date: '2024-03-22'}] }
+                ],
+                
+                services: [
+                    { id: 'S1', name: '宠物商城', sub: 'Premium Shop', icon: '🛍️', img: 'https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=800', price: '89', originalPrice: '129', details: [{title: '高端宠粮', desc: '进口天然粮，营养均衡', price: '299', originalPrice: '399'}, {title: '宠物玩具', desc: '安全环保材质', price: '89', originalPrice: '129'}, {title: '智能用品', desc: '自动喂食器、饮水机', price: '599', originalPrice: '799'}] },
+                    { id: 'S2', name: '宠物医疗', sub: 'Clinical Care', icon: '🏥', img: 'https://images.unsplash.com/photo-1628009368231-7603348494f3?w=800', price: '159', originalPrice: '199', details: [{title: '常规体检', desc: '全面健康检查', price: '399', originalPrice: '499'}, {title: '疫苗接种', desc: '进口疫苗', price: '159', originalPrice: '199'}, {title: '手术治疗', desc: '专业外科团队', price: '2000', originalPrice: '2500'}] },
+                    { id: 'S3', name: '宠物美容', sub: 'Grooming Spa', icon: '✂️', img: 'https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?w=800', price: '159', originalPrice: '199', details: [{title: '基础洗护', desc: '洗澡 + 吹干 + 修剪', price: '159', originalPrice: '199'}, {title: '精致造型', desc: '专业造型师设计', price: '319', originalPrice: '399'}, {title: 'SPA 护理', desc: '深层清洁 + 护理', price: '479', originalPrice: '599'}] },
+                    { id: 'S4', name: '宠物训练', sub: 'Behavior Training', icon: '🎓', img: 'https://images.unsplash.com/photo-1558929996-da64ba858215?w=800', price: '1599', originalPrice: '1999', details: [{title: '基础服从', desc: '坐、卧、等待等', price: '1599', originalPrice: '1999'}, {title: '行为矫正', desc: '解决不良行为', price: '2399', originalPrice: '2999'}, {title: '技能训练', desc: '进阶技能学习', price: '3199', originalPrice: '3999'}] },
+                    { id: 'S5', name: '宠物保险', sub: 'Pet Insurance', icon: '🛡️', img: 'https://images.unsplash.com/photo-1576201836106-db1758fd1c97?w=800', price: '799', originalPrice: '999', details: [{title: '基础版', desc: '意外医疗保障', price: '799', originalPrice: '999'}, {title: '升级版', desc: '疾病 + 意外', price: '1599', originalPrice: '1999'}, {title: '尊享版', desc: '全面保障', price: '3199', originalPrice: '3999'}] },
+                    { id: 'S6', name: '宠物托运', sub: 'Pet Transport', icon: '✈️', img: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=800', price: '640', originalPrice: '800', details: [{title: '国内托运', desc: '安全空运服务', price: '640', originalPrice: '800'}, {title: '国际托运', desc: '全球目的地', price: '4000', originalPrice: '5000'}, {title: '专车接送', desc: '门到门服务', price: '240', originalPrice: '300'}] }
+                ],
+                
+                chats: [
+                    { role: 'ai', text: '您好，Upet 智慧管家随时待命。我可以为您解析宠物行为、提供喂养指导或紧急匹配最近的医疗中心。请问有什么可以帮您？' }
+                ],
+
+                aiKnowledge: {
+                    '训练': '关于宠物训练，建议您：1.建立固定排便时间 2.使用奖励机制 3.保持耐心一致性。一般 2-4 周可见明显效果。需要我推荐专业训犬师吗？',
+                    '上厕所': '定点排便训练：1.选择固定地点 2.饭后 15 分钟引导 3.成功后立即奖励 4.意外时不要惩罚。坚持 2-3 周即可养成习惯。',
+                    '不吃': '宠物食欲不振可能原因：1.食物问题 2.健康问题 3.环境变化。建议观察 24 小时，如持续请就医。需要帮您预约附近医院吗？',
+                    '食欲': '提升食欲方法：1.更换食物品牌 2.增加运动量 3.定时定量喂食 4.添加诱食剂。如持续 3 天以上请就医检查。',
+                    '疫苗': '宠物疫苗建议：幼宠 6-8 周开始，每 3-4 周一针，共 3 针。成年后每年加强一针。狂犬疫苗每年一次。需要帮您查询接种时间吗？',
+                    '打针': '疫苗接种时间表：2 月龄首针，3 月龄二针，4 月龄三针，之后每年加强。接种后 7 天内避免洗澡和剧烈运动。',
+                    '健康': '健康判断要点：1.精神状态 2.食欲 3.排便 4.体温（38-39℃）。如有异常建议及时就医。Upet 可为您匹配最近医院。',
+                    '生病': '常见病症识别：1.呕吐腹泻→肠胃问题 2.咳嗽流涕→呼吸道感染 3.皮肤红肿→过敏或寄生虫。建议尽快就医确诊。',
+                    '掉毛': '狗狗掉毛处理：1.定期梳理 2.补充鱼油 3.检查皮肤病 4.更换低敏狗粮。季节性掉毛属正常，如过度请就医。',
+                    '毛': '减少掉毛方法：1.每天梳毛 10-15 分钟 2.使用专业去毛工具 3.补充 Omega-3 4.保持室内湿度 50-60%。',
+                    '抓沙发': '猫咪抓沙发原因：1.磨爪需求 2.标记领地 3.伸展运动。解决方案：1.提供猫抓板 2.定期剪指甲 3.使用 deterrent 喷雾。',
+                    '沙发': '保护家具方法：1.放置猫抓板在沙发旁 2.使用双面胶贴 3.喷洒猫咪不喜欢的味道 4.提供足够的玩具分散注意力。',
+                    '洗澡': '宠物洗澡频率：狗狗 1-2 周一次，猫咪一般不需要（自我清洁）。使用宠物专用沐浴露，水温 37-39℃，洗后彻底吹干。',
+                    '驱虫': '驱虫建议：体内驱虫每 3 个月一次，体外驱虫每月一次。常用药物：拜宠清、福来恩。用药前咨询兽医。'
+                },
+
+                // 志愿服务项目 - 必须成为志愿者才能接取
+                volunteerProjects: [
+                    { id: 'V1', title: '工作日白天遛狗', description: '帮助上班族在白天照顾狗狗，需要有一定的遛狗经验', icon: '🐕', urgency: 'high', location: '朝阳区 阳光 100 社区', schedule: '周一至周五 10:00-14:00', duration: '每次 2 小时', reward: '积分奖励 + 官方认证', slots: 5, taken: 3 },
+                    { id: 'V2', title: '定期上门喂猫', description: '为出差或旅行的宠主提供上门喂猫服务', icon: '🐱', urgency: 'normal', location: '海淀区 中关村社区', schedule: '根据需求安排', duration: '每次 1 小时', reward: '积分奖励 + 交通补贴', slots: 8, taken: 5 },
+                    { id: 'V3', title: '长期稳定陪伴', description: '为独居老人的宠物提供长期陪伴服务', icon: '🏠', urgency: 'normal', location: '西城区 金融街社区', schedule: '每周 2-3 次', duration: '每次 1-2 小时', reward: '积分奖励 + 荣誉勋章', slots: 3, taken: 1 },
+                    { id: 'V4', title: '紧急临时照顾', description: '应对突发情况的临时宠物照顾', icon: '🚨', urgency: 'high', location: '全市范围', schedule: '24 小时待命', duration: '视情况而定', reward: '高额积分 + 紧急服务认证', slots: 10, taken: 7 }
+                ],
+
+                // 服务征集统计 - 达标后自动发布为志愿项目
+                volunteerRequestStats: [
+                    { name: '工作日遛狗', count: 45, threshold: 50, type: 'walk' },
+                    { name: '上门喂猫', count: 62, threshold: 50, type: 'feed' },
+                    { name: '长期陪伴', count: 28, threshold: 30, type: 'company' },
+                    { name: '就医陪同', count: 15, threshold: 20, type: 'medical' }
+                ],
+
+                // 已发布的志愿项目（由征集达标后发布）
+                publishedFromRequests: [
+                    { icon: '🐕', title: '朝阳区工作日遛狗志愿队', location: '朝阳区多个社区', slots: 10, type: 'walk' },
+                    { icon: '🐱', title: '海淀区上门喂猫小组', location: '海淀区多个社区', slots: 15, type: 'feed' }
+                ],
+
+                proRecommendations: [
+                    { icon: '🍖', title: '高端定制粮', desc: '根据宠物体质定制', price: '479', originalPrice: '599' },
+                    { icon: '🏥', title: 'VIP 医疗通道', desc: '优先预约专家', price: '799', originalPrice: '999' },
+                    { icon: '✈️', title: '豪华托运服务', desc: '全程专人陪护', price: '2399', originalPrice: '2999' }
+                ],
+
+                addresses: [
+                    { name: '宠爱的你', phone: '138****8888', fullAddress: '北京市朝阳区 阳光 100 社区 3 号楼 1201 室', isDefault: true },
+                    { name: '公司', phone: '138****8888', fullAddress: '北京市朝阳区 国贸三期 A 座 28 层', isDefault: false }
+                ],
+
+                // 订单历史
+                orders: [
+                    { id: 'O1', service: '宠物美容 - 基础洗护', date: '2024-03-20', description: 'MOCHA 洗澡 + 吹干 + 修剪', price: '159', status: 'completed', icon: '✂️' },
+                    { id: 'O2', service: '宠物医疗 - 疫苗接种', date: '2024-03-15', description: 'LUNA 年度疫苗接种', price: '159', status: 'completed', icon: '💉' },
+                    { id: 'O3', service: '宠物寄养 - 阳光寄养中心', date: '2024-03-10', description: 'MOCHA 3 天寄养服务', price: '840', status: 'completed', icon: '🏠' },
+                    { id: 'O4', service: '宠物训练 - 基础服从', date: '2024-03-01', description: 'MOCHA 基础训练课程', price: '1599', status: 'pending', icon: '🎓' }
+                ],
+
+                // 优惠券
+                coupons: [
+                    { id: 'C1', title: '新用户专享券', desc: '满 200 减 50', icon: '🎁', expire: '2024-12-31', used: false },
+                    { id: 'C2', title: '会员专属折扣', desc: '全场 8 折优惠', icon: '👑', expire: '2024-06-30', used: false },
+                    { id: 'C3', title: '美容服务券', desc: '美容服务立减 100 元', icon: '✂️', expire: '2024-05-31', used: true },
+                    { id: 'C4', title: '寄养优惠券', desc: '寄养服务满 500 减 100', icon: '🏠', expire: '2024-08-31', used: false },
+                    { id: 'C5', title: '医疗体检券', desc: '体检服务 5 折优惠', icon: '🏥', expire: '2024-04-30', used: false }
+                ],
+
+                get filteredPosts() {
+                    let result = this.posts;
+                    if (this.communityFilter.type !== 'ALL') result = result.filter(p => p.topic === this.communityFilter.type);
+                    if (this.communityFilter.petType !== 'ALL') result = result.filter(p => p.petType === this.communityFilter.petType);
+                    return result;
+                },
+
+                togglePro() {
+                    this.isPro = !this.isPro;
+                    if (this.matchResults.length > 0) {
+                        this.matchResults = this.matchResults.map(r => ({
+                            ...r,
+                            originalPrice: this.isPro ? r.price : null,
+                            price: this.isPro ? Math.round(r.price.replace(/[^0-9]/g, '') * 0.8) + '/天' : r.price
+                        }));
+                    }
+                },
+
+                applyVolunteer() {
+                    if (!this.isVolunteer) {
+                        if (confirm('申请成为志愿者后，您可以接取志愿服务项目，用爱心陪伴更多毛孩子。确认申请吗？')) {
+                            this.isVolunteer = true;
+                            this.tab = 6;
+                            alert('🎉 恭喜！您已成为 Upet 志愿者！现在可以接取志愿服务项目了。');
+                        }
+                    }
+                },
+
+                takeProject(project) {
+                    if (!this.isVolunteer) {
+                        alert('请先成为志愿者后才能接取项目');
+                        return;
+                    }
+                    if (project.taken >= project.slots) {
+                        alert('该项目已满员');
+                        return;
+                    }
+                    project.taken++;
+                    this.volunteerHours += 2;
+                    alert(`✅ 接取成功！\n项目：${project.title}\n志愿时长 +2 小时`);
+                },
+
+                startMatching() {
+                    this.isMatching = true;
+                    this.matchResults = [];
+                    
+                    setTimeout(() => {
+                        const community = this.matchAddress.community || '朝阳区某社区';
+                        const baseServices = [
+                            { name: '阳光宠物寄养中心', description: '五星级寄养服务，24 小时监控', img: 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?w=600', price: '280', rating: '4.9', distance: '1.2km', address: community },
+                            { name: '爱宠之家', description: '家庭式寄养，温馨环境', img: 'https://images.unsplash.com/photo-1596272875729-ed2c21ebbbda?w=600', price: '180', rating: '4.7', distance: '2.5km', address: community },
+                            { name: '萌宠乐园', description: '带户外活动的寄养服务', img: 'https://images.unsplash.com/photo-1534361960057-19889db9621e?w=600', price: '350', rating: '4.8', distance: '3.8km', address: community },
+                            { name: '宠物管家', description: '专业护理团队', img: 'https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=600', price: '220', rating: '4.6', distance: '4.5km', address: community }
+                        ];
+                        
+                        this.matchResults = baseServices.map(s => ({
+                            ...s,
+                            originalPrice: this.isPro ? s.price : null,
+                            price: this.isPro ? Math.round(parseInt(s.price) * 0.8) + '/天' : s.price + '/天'
+                        }));
+                        
+                        this.isMatching = false;
+                    }, 1500);
+                },
+
+                sendChat() {
+                    if (!this.newChat.trim()) return;
+                    const q = this.newChat;
+                    this.chats.push({ role: 'user', text: q });
+                    this.newChat = '';
+                    
+                    setTimeout(() => {
+                        let response = this.aiKnowledge['健康'];
+                        for (const [key, value] of Object.entries(this.aiKnowledge)) {
+                            if (q.includes(key)) {
+                                response = value;
+                                break;
+                            }
+                        }
+                        this.chats.push({ role: 'ai', text: response });
+                    }, 800);
+                },
+
+                quickAsk(question) {
+                    this.newChat = question;
+                    this.sendChat();
+                },
+
+                viewPost(post) {
+                    this.currentPost = post;
+                    this.showPostModal = true;
+                },
+
+                addComment() {
+                    if (!this.newComment.trim() || !this.currentPost) return;
+                    this.currentPost.comments.push({ user: this.reg.nickname, text: this.newComment, date: new Date().toISOString().split('T')[0] });
+                    this.newComment = '';
+                },
+
+                viewService(service) {
+                    this.currentService = service;
+                    this.showServiceModal = true;
+                },
+
+                purchaseService(item) {
+                    const price = this.isPro ? Math.round(item.originalPrice * 0.8) : item.price;
+                    this.orders.unshift({
+                        id: 'O' + (this.orders.length + 1),
+                        service: item.title,
+                        date: new Date().toISOString().split('T')[0],
+                        description: item.desc,
+                        price: price,
+                        status: 'pending',
+                        icon: this.currentService?.icon || '🛍️'
+                    });
+                    alert(`感谢购买！\n项目：${item.title}\n价格：¥${price}\n会员折扣已应用！`);
+                },
+
+                publishPost() {
+                    if (!this.newPost.content.trim()) { alert('请输入内容'); return; }
+                    this.posts.unshift({ id: this.posts.length + 1, petType: this.newPost.petType, topic: this.newPost.type, author: this.reg.nickname, likes: 0, content: this.newPost.content, img: null, comments: [] });
+                    this.newPost = { type: 'SHARE', petType: 'DOG', content: '' };
+                    this.showCreatePost = false;
+                },
+
+                addAddress() {
+                    if (!this.newAddress.name || !this.newAddress.phone || !this.newAddress.fullAddress) { alert('请填写完整信息'); return; }
+                    if (this.newAddress.isDefault) this.addresses.forEach(a => a.isDefault = false);
+                    this.addresses.push({...this.newAddress});
+                    this.newAddress = { name: '', phone: '', fullAddress: '', isDefault: false };
+                    this.showAddAddress = false;
+                },
+
+                setAsDefault(idx) { this.addresses.forEach((a, i) => a.isDefault = i === idx); },
+                deleteAddress(idx) { if (this.addresses.length <= 1) { alert('至少保留一个地址'); return; } this.addresses.splice(idx, 1); },
+
+                saveProfile() {
+                    alert('✅ 个人信息已保存！');
+                    this.personalSubTab = 'list';
+                },
+
+                submitVolunteerRequest() {
+                    if (!this.volunteerRequest.type || !this.volunteerRequest.community) {
+                        alert('请填写完整的需求信息');
+                        return;
+                    }
+                    // 增加对应类型的征集数量
+                    const stat = this.volunteerRequestStats.find(s => s.type === this.volunteerRequest.type);
+                    if (stat) {
+                        stat.count++;
+                        if (stat.count >= stat.threshold) {
+                            alert(`🎉 恭喜！${stat.name} 征集数量已达标，已自动发布为正式志愿项目！`);
+                        } else {
+                            alert(`✅ 需求提交成功！当前征集进度：${stat.count}/${stat.threshold}`);
+                        }
+                    }
+                    this.volunteerRequest = { type: '', community: '', petType: '', frequency: '', description: '' };
+                }
+            }
+        }
+    </script>
+</body>
+</html>
